@@ -5,6 +5,7 @@ Open-source toolkit for the **Karakalpak language** (qaraqalpaq tili):
 - **Cyrillic ⇄ Latin (2016)** conversion: Қарақалпақстан ⇄ Qaraqalpaqstan
 - **Old Latin → 2016 Latin** fix: `A'jiniyaz`, `jan'a`, `Oʻzbekstan` → `Ájiniyaz`, `jańa`, `Ózbekstan`
 - **Correct case rules**: `ı` ⇄ `Í` (Python's own `"ı".upper()` returns `I`, which is wrong for Karakalpak)
+- **Restoring missing letters**: text typed on a Russian keyboard (`каракалпакстан нокис` → `қарақалпақстан нөкис`) or without accents (`Nokis qalasi` → `Nókis qalası`). Works for any word, not only a dictionary: ~99% of words right on unseen text
 - **Whole files and folders**: Word, Excel, PowerPoint, .txt .md .csv .srt .html — formatting, tables and formulas are kept, file names are converted too
 - **Keyboard layouts** for Windows and macOS: AltGr / Option + `a g i n o u` → `á ǵ ı ń ó ú`
 - **Python package**, **JavaScript library** (browser + Node) and an **offline web page**, all tested against the same test cases
@@ -37,6 +38,37 @@ python -m qaraqalpaq --to cyrillic "Nókis"        # Нөкис
 python -m qaraqalpaq --to fix -i old.txt -o new.txt
 ```
 
+## Restoring missing letters
+
+Many people type Karakalpak on a Russian keyboard (no қ ғ ң ө ү ў ә ҳ) or in Latin without
+á ǵ ı ń ó ú. `restore` puts the letters back:
+
+```python
+from qaraqalpaq import restore, to_latin
+
+restore("каракалпакстан нокис шымбай")          # 'қарақалпақстан нөкис шымбай'
+restore("Ен улкен кала")                         # 'Ең үлкен қала'
+restore("Nokis qalasi — Respublikanin paytaxti") # 'Nókis qalası — Respublikanıń paytaxtı'
+to_latin(restore("каракалпакстан нокис"))        # 'qaraqalpaqstan nókis'
+```
+
+```bash
+qaraqalpaq "каракалпакстан нокис шымбай"         # restore + convert: qaraqalpaqstan nókis shımbay
+qaraqalpaq --to restore "бугин хауа райы жаксы"  # only restore: бүгин ҳаўа райы жақсы
+qaraqalpaq --restore off "..."                    # turn it off
+```
+
+By default (`auto`) a text is only touched if it has **none** of the Karakalpak letters of its
+script — text written with a proper keyboard is left as it is. On the web page it is the
+*restore letters* checkbox (on by default), and the *Fix letters* button keeps the script.
+
+How it works: known words come from a dictionary; any other word is restored letter by letter
+from the surrounding letters and the word's vowel harmony, so new and inflected words work too.
+For words that are ambiguous even when known (ен/ең, көл/қол) the neighbouring word decides.
+Trained on Karakalpak Wikipedia with `tools/train_restore.py`; on articles held out from
+training, **99.1%** of words come out right from Russian-keyboard Cyrillic and **99.4%** from
+Latin without accents. Most of the rest are foreign names and abbreviations.
+
 ## Files and folders
 
 **In the browser:** open the demo page and drop documents or a whole folder onto it. One file downloads right away; several files come back as one .zip with the same folder structure. Nothing is uploaded — conversion happens on your computer.
@@ -66,6 +98,7 @@ for r in convert_path("Ҳүжжетлер", "Hujjetler_latin", mode="latin"):
 | .txt .md .csv .tsv .srt .vtt | all text (UTF-8, UTF-16 or old Windows-1251 Cyrillic) |
 | .html .htm | visible text only, tags and scripts untouched |
 
+Missing letters are restored in files too (`--restore auto|on|off`, same checkbox on the web page).
 Links and e-mail addresses are never converted. Other file types (images, PDF, …) are skipped and listed.
 Folder names and Cyrillic file names are converted to Latin (`Ҳисобот.docx → Hisobot.docx`), unless you choose `--keep-names`.
 
@@ -82,6 +115,10 @@ Folder names and Cyrillic file names are converted to Latin (`Ҳисобот.doc
 
 ```js
 const Q = require("./js/qaraqalpaq.js"); // Node
+
+// restore missing letters (browser: load restore-data.js first)
+const R = require("./js/qaraqalpaq-restore.js");
+R.restore("каракалпакстан нокис"); // "қарақалпақстан нөкис"
 
 // whole files (browser or Node 18+), no dependencies
 const F = require("./js/qaraqalpaq-files.js");
@@ -141,6 +178,9 @@ All layouts are generated from one table: `python keyboards/build.py`.
 python -m pytest tests          # Python
 node tests/test_js.mjs          # JavaScript (same fixtures)
 node tests/test_files_js.mjs    # JavaScript file conversion (same expected results as Python)
+node tests/test_restore_js.mjs  # JavaScript letter restoring (must equal Python)
+python tools/build_web.py       # copy js/ and the restore data into docs/ after changes
+python tools/train_restore.py   # retrain the restore data from a fresh Wikipedia dump
 ```
 
 Test cases live in `tests/fixtures.json`. When you add a rule, add a case there and both versions are checked.
@@ -151,4 +191,5 @@ Native speakers' help is the most valuable thing: wrong conversions, loanword li
 
 ## License
 
-MIT
+Code: MIT. The restore data (`qaraqalpaq/data/restore.json`, `docs/restore-data.js`) is derived
+from [Karakalpak Wikipedia](https://kaa.wikipedia.org/) and shared under CC BY-SA 4.0.

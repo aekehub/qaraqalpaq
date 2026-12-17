@@ -81,7 +81,16 @@
     "estet", "etika", "etnik", "evakuac",
   ];
 
+  const LINK_RE = /(https?:\/\/\S+|www\.\S+|[\p{L}\p{N}_.+-]+@[\p{L}\p{N}_-]+\.[\p{L}\p{N}_.-]+)/u;
+
+  /** Links and e-mail addresses are left as they are. */
   function toCyrillic(text) {
+    const parts = text.split(LINK_RE);
+    if (parts.length > 1) return parts.map((p, i) => (i % 2 ? p : toCyrillicPlain(p))).join("");
+    return toCyrillicPlain(text);
+  }
+
+  function toCyrillicPlain(text) {
     const s = Array.from(normalizeLatin(text));
     let out = "";
     for (let i = 0; i < s.length; ) {

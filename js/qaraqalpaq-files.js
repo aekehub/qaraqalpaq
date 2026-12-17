@@ -5,9 +5,9 @@
  * Needs qaraqalpaq.js loaded first (browser) or next to it (Node). MIT License.
  */
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory(require("./qaraqalpaq.js"));
-  else root.QaraqalpaqFiles = factory(root.Qaraqalpaq);
-})(typeof self !== "undefined" ? self : this, function (Q) {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./qaraqalpaq.js"), require("./qaraqalpaq-restore.js"));
+  else root.QaraqalpaqFiles = factory(root.Qaraqalpaq, root.QaraqalpaqRestore);
+})(typeof self !== "undefined" ? self : this, function (Q, R) {
   "use strict";
 
   const TEXT_EXT = [".txt", ".md", ".csv", ".tsv", ".srt", ".vtt"];
@@ -18,8 +18,9 @@
     ".pptx": /^ppt\/(slides\/slide\d+|notesSlides\/notesSlide\d+)\.xml$/,
   };
   const SUPPORTED = [...TEXT_EXT, ...HTML_EXT, ...Object.keys(OFFICE_PARTS)];
-  const MODES = { latin: Q.toLatin, cyrillic: Q.toCyrillic, fix: Q.normalizeLatin };
-  const SUFFIX = new Map([[Q.toLatin, "latin"], [Q.toCyrillic, "kirill"], [Q.normalizeLatin, "2016"]]);
+  const keepScript = (t) => t; // mode "restore": only letters are restored, the script stays
+  const MODES = { latin: Q.toLatin, cyrillic: Q.toCyrillic, fix: Q.normalizeLatin, restore: keepScript };
+  const SUFFIX = new Map([[Q.toLatin, "latin"], [Q.toCyrillic, "kirill"], [Q.normalizeLatin, "2016"], [keepScript, "fixed"]]);
 
   const W = "[\\p{L}\\p{N}_]";
   const PROTECT_RE = new RegExp(`(https?://[^\\s<>"']+|www\\.[^\\s<>"']+|[\\p{L}\\p{N}_.+-]+@[\\p{L}\\p{N}_-]+\\.[\\p{L}\\p{N}_.-]+|&#?${W}+;)`, "u");
@@ -133,34 +134,47 @@
   }
 
   // ------------------------------------------------------------- convert --
-  async function convertOffice(bytes, e, mode) {
+  /** restore: "auto" (only if the document has none of the Karakalpak letters), "on" or "off". */
+  function fixer(sample, restore) {
+    if (!R || restore === "off") return null;
+    if (restore === "on") return (t) => R.restoreText(t);
+    const n = R.needsRestore(sample);
+    if (!n.cyrillic && !n.latin) return null;
+    return (t) => R.restoreText(t, n.cyrillic, n.latin);
+  }
+  const withFix = (fn, fix) => (fix ? (t) => fn(fix(t)) : fn);
+
+  async function convertOffice(bytes, e, mode, restore) {
     const re = OFFICE_PARTS[e], dec = new TextDecoder(), enc = new TextEncoder();
     const entries = await unzip(bytes);
     const xmls = new Map(entries.filter((x) => re.test(x.name)).map((x) => [x.name, dec.decode(x.data)]));
     const sample = [...xmls.values()].map((x) => [...x.matchAll(XML_TEXT_RE)].map((m) => unescapeXml(m[3])).join(" ")).join(" ");
-    const fn = pick(mode, sample);
+    const base = pick(mode, sample);
+    const fn = withFix(base, fixer(sample, mode === "restore" && restore !== "off" ? "on" : restore));
     for (const x of entries) {
       if (!xmls.has(x.name)) continue;
       const xml = xmls.get(x.name).replace(XML_TEXT_RE, (m, open, tag, text, close) =>
         open + escapeXml(convertSafe(unescapeXml(text), fn)) + close);
       x.data = enc.encode(xml);
     }
-    return { data: await zip(entries), fn };
+    return { data: await zip(entries), fn: base };
   }
 
   /** Convert one file. bytes: Uint8Array. Returns {data: Uint8Array, fn, direction}. */
-  async function convertBytes(bytes, filename, mode = "auto") {
+  async function convertBytes(bytes, filename, mode = "auto", restore = "auto") {
     const e = ext(filename);
     let res;
-    if (OFFICE_PARTS[e]) res = await convertOffice(bytes, e, mode);
+    if (OFFICE_PARTS[e]) res = await convertOffice(bytes, e, mode, restore);
     else if (TEXT_EXT.includes(e) || HTML_EXT.includes(e)) {
       const text = decodeText(bytes), isHtml = HTML_EXT.includes(e);
-      const visible = isHtml ? text.split(HTML_SPLIT_RE).filter((_, i) => i % 2 === 0).join("") : text;
-      const fn = pick(mode, visible.replace(new RegExp(PROTECT_RE.source, "gu"), " "));
+      const visible = (isHtml ? text.split(HTML_SPLIT_RE).filter((_, i) => i % 2 === 0).join("") : text)
+        .replace(new RegExp(PROTECT_RE.source, "gu"), " ");
+      const base = pick(mode, visible);
+      const fn = withFix(base, fixer(visible, mode === "restore" && restore !== "off" ? "on" : restore));
       const out = isHtml
         ? text.split(HTML_SPLIT_RE).map((p, i) => (i % 2 ? p : convertSafe(p, fn))).join("")
         : convertSafe(text, fn);
-      res = { data: new TextEncoder().encode(out), fn };
+      res = { data: new TextEncoder().encode(out), fn: base };
     } else throw new Error(`unsupported file type: ${e || filename}`);
     res.direction = SUFFIX.get(res.fn);
     return res;
@@ -168,12 +182,12 @@
 
   /** Cyrillic file names become Latin; other directions keep the name. */
   function convertName(name, fn) {
-    if (fn === Q.toCyrillic) return name;
+    if (fn === Q.toCyrillic || fn === keepScript) return name;
     const m = /^(.*?)(\.[^.]*)?$/.exec(name);
     return m[1] && m[2] ? fn(m[1]) + m[2] : fn(name);
   }
   function dirName(name, mode) {
-    if (mode === "cyrillic") return name;
+    if (mode === "cyrillic" || mode === "restore") return name;
     const n = Q.toLatin(name);
     return mode === "fix" ? Q.normalizeLatin(n) : n;
   }

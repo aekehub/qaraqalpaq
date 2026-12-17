@@ -23,7 +23,8 @@
     ["Электр энергиясы", "Elektr energiyası"],
     ["еки", "eki"],
     ["Сәлем! 2026-жыл.", "Sálem! 2026-jıl."],
-    ["Ш", "Sh"]
+    ["Ш", "Sh"],
+    ["Сайт: https://example.uz/nokis, хат: info@kitap.uz", "Sayt: https://example.uz/nokis, xat: info@kitap.uz"]
   ],
   "to_latin_only": [
     ["компьютер", "kompyuter"],

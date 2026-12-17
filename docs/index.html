@@ -27,6 +27,10 @@
     padding: 9px 16px; border-radius: 999px; font: inherit; font-weight: 600; cursor: pointer;
   }
   .modes button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .restore-opt { display: flex; gap: 10px; align-items: flex-start; margin: -2px 0 14px; font-size: 14px; color: var(--mute); max-width: 860px; cursor: pointer; }
+  .restore-opt input { margin-top: 3px; }
+  .restore-opt b { color: var(--ink); }
+  .badge { background: #e6f6ea; color: #157a2c; border-radius: 999px; padding: 1px 9px; font-size: 13px; margin-left: 6px; }
   .grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: stretch; }
   @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } .swap { justify-self: center; transform: rotate(90deg); } }
   .pane { background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; }
@@ -98,12 +102,16 @@
     <button data-mode="latin" aria-pressed="false">Kirill → Latın</button>
     <button data-mode="cyrillic" aria-pressed="false">Latın → Kirill</button>
     <button data-mode="fix" aria-pressed="false">Eski latın → 2016</button>
+    <button data-mode="restore" aria-pressed="false">Háriplerdi tiklew · Fix letters</button>
   </div>
+  <label class="restore-opt"><input type="checkbox" id="restore" checked>
+    <span><b>Qq, Ńń, Óó… háriplerin tiklew</b> — if the text was typed on a Russian keyboard
+    (<i>каракалпакстан нокис</i>) or without accents (<i>Nokis qalasi</i>), the missing Karakalpak letters are put back automatically.</span></label>
 
   <div class="grid">
     <section class="pane">
       <div class="pane-head"><b>Tekst · Input</b><span id="detected"></span></div>
-      <textarea id="src" spellcheck="false" placeholder="Tekst… / Текст…">Қарақалпақстан Республикасы, Нөкис қаласы.</textarea>
+      <textarea id="src" spellcheck="false" placeholder="Tekst… / Текст…">каракалпакстан нокис шымбай</textarea>
       <div class="tools">
         <button class="letter" data-ins="á">á</button><button class="letter" data-ins="ǵ">ǵ</button>
         <button class="letter" data-ins="ı">ı</button><button class="letter" data-ins="ń">ń</button>
@@ -127,7 +135,7 @@
     </section>
   </div>
 
-  <p class="note">Rules: Ш→Sh, Ч→Ch, Ц→C, Ы→ı/Í, Ң→ń, Ғ→ǵ, Ў→w, Ҳ→h, Ъ and Ь are dropped (so they can't be restored on the way back). Loanwords like <i>ekonomika, elektr, energiya</i> get Э.</p>
+  <p class="note">Letter restoring was learned from Karakalpak Wikipedia and gets about 99% of words right; names and foreign words may need a manual check. Rules: Ш→Sh, Ч→Ch, Ц→C, Ы→ı/Í, Ң→ń, Ғ→ǵ, Ў→w, Ҳ→h, Ъ and Ь are dropped (so they can't be restored on the way back). Loanwords like <i>ekonomika, elektr, energiya</i> get Э.</p>
 
   <section class="files">
     <h2>Fayllar hám papkalar · Files &amp; folders</h2>
@@ -161,18 +169,25 @@
 <div class="toast" id="toast"></div>
 
 <script src="qaraqalpaq.js"></script>
+<script src="restore-data.js"></script>
+<script src="qaraqalpaq-restore.js"></script>
 <script src="qaraqalpaq-files.js"></script>
 <script>
 (function () {
   const Q = window.Qaraqalpaq;
+  const R = window.QaraqalpaqRestore;
   const $ = (id) => document.getElementById(id);
   const src = $("src"), out = $("out");
   let mode = "auto";
 
   function run() {
-    const t = src.value;
+    let t = src.value;
     let r, label = "";
-    if (mode === "auto") {
+    const before = t;
+    if ($("restore").checked || mode === "restore") t = R.restore(t, mode === "restore" ? "on" : "auto");
+    const restored = t !== before;
+    if (mode === "restore") r = t;
+    else if (mode === "auto") {
       const d = Q.detect(t);
       label = d ? (d === "cyrillic" ? "Kirill → Latın" : "Latın → Kirill") : "";
       r = Q.convert(t);
@@ -180,7 +195,7 @@
     else if (mode === "cyrillic") r = Q.toCyrillic(t);
     else r = Q.normalizeLatin(t);
     out.value = r;
-    $("detected").textContent = label;
+    $("detected").innerHTML = (label ? label : "") + (restored ? '<span class="badge">háripler tiklendi ✓</span>' : "");
     $("count").textContent = r.length ? r.length + " belgi" : "";
   }
 
@@ -191,6 +206,7 @@
   }));
 
   src.addEventListener("input", run);
+  $("restore").addEventListener("change", run);
 
   document.querySelectorAll("[data-ins]").forEach((b) => b.addEventListener("click", () => {
     const s = src.selectionStart, e = src.selectionEnd, ch = b.dataset.ins;
@@ -287,7 +303,7 @@
       if (!F.isSupported(path)) { li("skip", "–", `${esc(path)} <small>— not supported, skipped</small>`); skip++; continue; }
       const row = li("", "…", esc(path));
       try {
-        const { data, fn, direction } = await F.convertBytes(new Uint8Array(await file.arrayBuffer()), path, mode);
+        const { data, fn, direction } = await F.convertBytes(new Uint8Array(await file.arrayBuffer()), path, mode, $("restore").checked ? "auto" : "off");
         const out = single ? (rename ? F.defaultSingleName(base, fn) : base.replace(/(\.[^.]*)?$/, `_${direction}$1`))
                            : F.convertPath(path, fn, mode, rename);
         done.push({ path: out, data });

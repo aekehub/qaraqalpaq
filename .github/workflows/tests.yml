@@ -13,5 +13,6 @@ jobs:
       - run: python -m pytest tests
       - run: node tests/test_js.mjs
       - run: node tests/test_files_js.mjs
-      - name: demo uses the same JS
-        run: cmp js/qaraqalpaq.js docs/qaraqalpaq.js && cmp js/qaraqalpaq-files.js docs/qaraqalpaq-files.js
+      - run: node tests/test_restore_js.mjs
+      - name: web page (docs/) is up to date
+        run: python tools/build_web.py && git diff --exit-code docs/

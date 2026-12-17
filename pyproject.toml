@@ -5,9 +5,9 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "qaraqalpaq"
 version = "0.1.0"
-description = "Karakalpak language toolkit: Cyrillic <-> Latin (2016), old Latin fix, keyboard layouts"
+description = "Karakalpak language toolkit: Cyrillic <-> Latin (2016), restoring missing letters, files, keyboard layouts"
 readme = "README.md"
-license = { text = "MIT" }
+license = { text = "MIT (code); CC BY-SA 4.0 (qaraqalpaq/data)" }
 requires-python = ">=3.8"
 keywords = ["karakalpak", "qaraqalpaq", "transliteration", "cyrillic", "latin", "uzbekistan"]
 classifiers = [
@@ -22,3 +22,6 @@ qaraqalpaq = "qaraqalpaq.__main__:main"
 
 [tool.setuptools]
 packages = ["qaraqalpaq"]
+
+[tool.setuptools.package-data]
+qaraqalpaq = ["data/*.json", "data/*.md"]

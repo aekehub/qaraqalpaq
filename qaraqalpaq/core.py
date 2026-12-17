@@ -159,8 +159,20 @@ def _word_starts_with_loan_e(text: str, i: int) -> bool:
     return any(rest.startswith(p) for p in E_LOAN_PREFIXES)
 
 
+_LINK_RE = re.compile(r"(https?://\S+|www\.\S+|[\w.+-]+@[\w-]+\.[\w.-]+)")
+
+
 def to_cyrillic(text: str) -> str:
-    """Convert Karakalpak Latin text (2016, or 2009 apostrophes) to Cyrillic."""
+    """Convert Karakalpak Latin text (2016, or 2009 apostrophes) to Cyrillic.
+
+    Links and e-mail addresses are left as they are."""
+    parts = _LINK_RE.split(text)
+    if len(parts) > 1:
+        return "".join(p if i % 2 else _to_cyrillic(p) for i, p in enumerate(parts))
+    return _to_cyrillic(text)
+
+
+def _to_cyrillic(text: str) -> str:
     text = normalize_latin(text)
     out = []
     i = 0
