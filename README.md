@@ -7,6 +7,7 @@ Open-source toolkit for the **Karakalpak language** (qaraqalpaq tili):
 - **Correct case rules**: `ı` ⇄ `Í` (Python's own `"ı".upper()` returns `I`, which is wrong for Karakalpak)
 - **Restoring missing letters**: text typed on a Russian keyboard (`каракалпакстан нокис` → `қарақалпақстан нөкис`) or without accents (`Nokis qalasi` → `Nókis qalası`). Works for any word, not only a dictionary: ~99% of words right on unseen text
 - **Whole files and folders**: Word, Excel, PowerPoint, .txt .md .csv .srt .html — formatting, tables and formulas are kept, file names are converted too
+- **MCP server for Claude and other AI assistants**: they get exact Karakalpak tools instead of guessing қ/к, ө/о
 - **Keyboard layouts** for Windows and macOS: AltGr / Option + `a g i n o u` → `á ǵ ı ń ó ú`
 - **Python package**, **JavaScript library** (browser + Node) and an **offline web page**, all tested against the same test cases
 
@@ -102,6 +103,51 @@ Missing letters are restored in files too (`--restore auto|on|off`, same checkbo
 Links and e-mail addresses are never converted. Other file types (images, PDF, …) are skipped and listed.
 Folder names and Cyrillic file names are converted to Latin (`Ҳисобот.docx → Hisobot.docx`), unless you choose `--keep-names`.
 
+## Use it from Claude (MCP server)
+
+[MCP](https://modelcontextprotocol.io) lets AI assistants call tools. With this server, Claude
+(or Cursor, VS Code and other MCP clients) converts Karakalpak exactly instead of guessing:
+*"Convert this contract to Karakalpak Latin"*, *"Fix the letters in this text: каракалпакстан нокис"*.
+
+| Tool | What it does |
+|---|---|
+| `convert_text` | Cyrillic ⇄ Latin (2016), restoring missing letters first |
+| `restore_letters` | `Ен улкен кала` → `Ең үлкен қала`, `Nokis qalasi` → `Nókis qalası` |
+| `fix_old_latin` | `A'jiniyaz` → `Ájiniyaz` |
+| `detect_script` | Cyrillic or Latin, and whether letters look missing |
+| `convert_files` | a .docx / .xlsx / .pptx / .txt / .html file or a whole folder on your computer |
+
+`convert_files` only writes **new** files next to the originals, never changes or deletes them,
+and refuses to replace an existing file unless you ask for it.
+
+**Install.** You need [uv](https://docs.astral.sh/uv/) (`brew install uv`, or
+`curl -LsSf https://astral.sh/uv/install.sh | sh`; on Windows `winget install astral-sh.uv`).
+
+*Claude Desktop* → Settings → Developer → Edit Config, add:
+
+```json
+{
+  "mcpServers": {
+    "qaraqalpaq": {
+      "command": "uvx",
+      "args": ["--from", "qaraqalpaq[mcp] @ git+https://github.com/aekehub/qaraqalpaq", "qaraqalpaq-mcp"]
+    }
+  }
+}
+```
+
+Restart Claude Desktop. If it says `uvx` is not found, put the full path instead
+(`which uvx` in Terminal, e.g. `/Users/you/.local/bin/uvx`).
+
+*Claude Code*:
+
+```bash
+claude mcp add qaraqalpaq -- uvx --from "qaraqalpaq[mcp] @ git+https://github.com/aekehub/qaraqalpaq" qaraqalpaq-mcp
+```
+
+*Without uv*: `pip install "qaraqalpaq[mcp] @ git+https://github.com/aekehub/qaraqalpaq"` (Python 3.10+),
+then use `qaraqalpaq-mcp` as the command.
+
 ## JavaScript
 
 ```html
@@ -179,6 +225,7 @@ python -m pytest tests          # Python
 node tests/test_js.mjs          # JavaScript (same fixtures)
 node tests/test_files_js.mjs    # JavaScript file conversion (same expected results as Python)
 node tests/test_restore_js.mjs  # JavaScript letter restoring (must equal Python)
+pip install "mcp>=2,<3"         # then pytest also runs tests/test_mcp.py: the MCP server over stdio
 python tools/build_web.py       # copy js/ and the restore data into docs/ after changes
 python tools/train_restore.py   # retrain the restore data from a fresh Wikipedia dump
 ```

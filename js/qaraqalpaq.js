@@ -116,6 +116,7 @@
   }
 
   function detect(text) {
+    text = text.replace(new RegExp(LINK_RE.source, "gu"), " "); // links and e-mails are not counted
     const c = (text.match(/[\u0400-\u04FF]/g) || []).length;
     const l = (text.match(/[A-Za-zÁáǴǵÍıŃńÓóÚú]/g) || []).length;
     if (!c && !l) return null;
@@ -124,5 +125,5 @@
 
   const convert = (t) => (detect(t) === "cyrillic" ? toLatin(t) : toCyrillic(t));
 
-  return { toLatin, toCyrillic, normalizeLatin, detect, convert, upper, lower, version: "0.1.0" };
+  return { toLatin, toCyrillic, normalizeLatin, detect, convert, upper, lower, version: "0.2.0" };
 });

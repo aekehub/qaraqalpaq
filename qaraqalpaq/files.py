@@ -141,11 +141,14 @@ class Result:
     status: str  # "ok", "skipped" or "error: ..."
 
 
-def convert_path(src, dst=None, mode: str = "auto", rename: bool = True, restore: str = "auto") -> list[Result]:
+def convert_path(src, dst=None, mode: str = "auto", rename: bool = True, restore: str = "auto",
+                 overwrite: bool = True) -> list[Result]:
     """Convert a file or a whole folder (recursively).
 
     dst defaults to  <name>_<latin|kirill|2016>  next to the source.
     Unsupported files in a folder are skipped and listed in the results.
+    overwrite=False raises FileExistsError instead of replacing an existing file,
+    and refuses an output folder that already has files in it.
     """
     src = Path(src)
     results: list[Result] = []
@@ -158,6 +161,10 @@ def convert_path(src, dst=None, mode: str = "auto", rename: bool = True, restore
                 new = f"{src.stem}_{SUFFIX[fn]}{src.suffix}"
             dst = src.with_name(new)
         dst = Path(dst)
+        if not overwrite and dst.exists():
+            raise FileExistsError(f"output already exists: {dst}")
+        if dst.resolve() == src.resolve():
+            raise FileExistsError(f"output would replace the source file: {dst}")
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_bytes(data)
         return [Result(src, dst, "ok")]
@@ -169,6 +176,10 @@ def convert_path(src, dst=None, mode: str = "auto", rename: bool = True, restore
         tag = {"latin": "latin", "cyrillic": "kirill", "fix": "2016", "restore": "fixed"}.get(mode, "converted")
         dst = src.with_name(f"{src.name}_{tag}")
     dst = Path(dst)
+    if dst.resolve() == src.resolve() or src.resolve() in dst.resolve().parents:
+        raise ValueError(f"output folder must be outside the source folder: {dst}")
+    if not overwrite and dst.exists() and any(dst.iterdir()):
+        raise FileExistsError(f"output folder already exists and is not empty: {dst}")
 
     for root, dirs, files in os.walk(src):
         dirs[:] = sorted(d for d in dirs if not d.startswith("."))

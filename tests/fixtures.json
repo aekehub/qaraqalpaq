@@ -64,6 +64,8 @@
   "detect": [
     ["Қарақалпақ", "cyrillic"],
     ["Qaraqalpaq", "latin"],
-    ["2026", null]
+    ["2026", null],
+    ["Сайт: https://example.uz/nokis", "cyrillic"],
+    ["Xat: info@example.uz, telefon", "latin"]
   ]
 }

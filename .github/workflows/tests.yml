@@ -3,16 +3,21 @@ on: [push, pull_request]
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
+        with: { python-version: "${{ matrix.python }}" }
       - uses: actions/setup-node@v4
         with: { node-version: "20" }
-      - run: pip install pytest
+      - run: pip install pytest "mcp>=2,<3"
       - run: python -m pytest tests
       - run: node tests/test_js.mjs
       - run: node tests/test_files_js.mjs
       - run: node tests/test_restore_js.mjs
       - name: web page (docs/) is up to date
         run: python tools/build_web.py && git diff --exit-code docs/
+      - name: package installs and the MCP server starts
+        run: pip install ".[mcp]" && qaraqalpaq-mcp --version

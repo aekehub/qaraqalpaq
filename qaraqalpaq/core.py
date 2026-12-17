@@ -206,7 +206,8 @@ _LAT_RE = re.compile(r"[A-Za-zÁáǴǵÍıŃńÓóÚú]")
 
 
 def detect(text: str) -> str | None:
-    """Return 'cyrillic', 'latin' or None (no letters)."""
+    """Return 'cyrillic', 'latin' or None (no letters). Links and e-mails are not counted."""
+    text = _LINK_RE.sub(" ", text)
     c = len(_CYR_RE.findall(text))
     l = len(_LAT_RE.findall(text))
     if c == 0 and l == 0:
