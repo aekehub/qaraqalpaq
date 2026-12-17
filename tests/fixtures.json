@@ -1,0 +1,68 @@
+{
+  "roundtrip": [
+    ["Қарақалпақстан", "Qaraqalpaqstan"],
+    ["ҚАРАҚАЛПАҚСТАН", "QARAQALPAQSTAN"],
+    ["Нөкис", "Nókis"],
+    ["Әжинияз", "Ájiniyaz"],
+    ["Шымбай", "Shımbay"],
+    ["ШЫМБАЙ", "SHÍMBAY"],
+    ["Өзбекстан", "Ózbekstan"],
+    ["Япония ядро агентлиги", "Yaponiya yadro agentligi"],
+    ["мағлыўматларына", "maǵlıwmatlarına"],
+    ["станция", "stanciya"],
+    ["цезий", "ceziy"],
+    ["нәтийжеси", "nátiyjesi"],
+    ["жаңа ҳәм әдеттегиден басқаша", "jańa hám ádettegiden basqasha"],
+    ["Ғарезсизлик", "Ǵarezsizlik"],
+    ["Ңақ", "Ńaq"],
+    ["Үлкен", "Úlken"],
+    ["Ыссы", "Íssı"],
+    ["Чай", "Chay"],
+    ["ЧАЙХАНА", "CHAYXANA"],
+    ["экономика", "ekonomika"],
+    ["Электр энергиясы", "Elektr energiyası"],
+    ["еки", "eki"],
+    ["Сәлем! 2026-жыл.", "Sálem! 2026-jıl."],
+    ["Ш", "Sh"]
+  ],
+  "to_latin_only": [
+    ["компьютер", "kompyuter"],
+    ["объект", "obekt"],
+    ["щётка", "shyotka"],
+    ["Һәм", "Hám"],
+    ["дүнья", "dúnya"]
+  ],
+  "normalize": [
+    ["A'jiniyaz", "Ájiniyaz"],
+    ["Qaraqalpaqstan Respublikasi", "Qaraqalpaqstan Respublikasi"],
+    ["mag'li'wmat", "maǵlıwmat"],
+    ["jan'a", "jańa"],
+    ["Oʻzbekstan", "Ózbekstan"],
+    ["U’lken", "Úlken"],
+    ["G`arezsizlik", "Ǵarezsizlik"],
+    ["'qala'", "'qala'"],
+    ["Ol: 'jaqsi'", "Ol: 'jaqsi'"],
+    ["jan'", "jań"],
+    ["ńaq", "ńaq"],
+    ["íssí", "ıssı"],
+    ["İnstitut", "Institut"]
+  ],
+  "old_to_cyrillic": [
+    ["A'jiniyaz", "Әжинияз"],
+    ["mag'li'wmat", "мағлыўмат"]
+  ],
+  "upper": [
+    ["ıssı", "ÍSSÍ"],
+    ["iyt", "IYT"],
+    ["ǵ ń ó ú á", "Ǵ Ń Ó Ú Á"]
+  ],
+  "lower": [
+    ["ÍSSÍ", "ıssı"],
+    ["IYT", "iyt"]
+  ],
+  "detect": [
+    ["Қарақалпақ", "cyrillic"],
+    ["Qaraqalpaq", "latin"],
+    ["2026", null]
+  ]
+}

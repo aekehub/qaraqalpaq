@@ -1,0 +1,10 @@
+{
+  "name": "qaraqalpaq",
+  "version": "0.1.0",
+  "description": "Karakalpak Cyrillic <-> Latin (2016) converter, old Latin fix",
+  "main": "js/qaraqalpaq.js",
+  "files": ["js/qaraqalpaq.js", "js/qaraqalpaq-files.js"],
+  "scripts": { "test": "node tests/test_js.mjs && node tests/test_files_js.mjs" },
+  "keywords": ["karakalpak", "qaraqalpaq", "transliteration", "cyrillic", "latin"],
+  "license": "MIT"
+}
