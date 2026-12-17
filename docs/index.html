@@ -163,10 +163,14 @@
   </section>
 </main>
 <footer>
+  Privacy: your text and files never leave your browser. Visits and the number of conversions are counted anonymously, without cookies (GoatCounter).<br>
   Open source · MIT · Python, JavaScript and keyboard layouts on GitHub:
   <a href="https://github.com/aekehub/qaraqalpaq" id="repo">github.com/aekehub/qaraqalpaq</a>
 </footer>
 <div class="toast" id="toast"></div>
+<!-- Visit counter: GoatCounter, no cookies. Only page views and the number of conversions are
+     counted; the text and files themselves never leave the browser. -->
+<script data-goatcounter="https://qaraqalpaqsha.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 
 <script src="qaraqalpaq.js"></script>
 <script src="restore-data.js"></script>
@@ -176,6 +180,14 @@
 (function () {
   const Q = window.Qaraqalpaq;
   const R = window.QaraqalpaqRestore;
+  // anonymous usage counts (event names only, never the text or file contents)
+  const counted = new Set();
+  function track(name, once) {
+    if (once) { if (counted.has(name)) return; counted.add(name); }
+    try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: name, title: name, event: true }); }
+    catch (e) { /* counter blocked or offline: ignore */ }
+  }
+  let typingTimer = null;
   const $ = (id) => document.getElementById(id);
   const src = $("src"), out = $("out");
   let mode = "auto";
@@ -205,7 +217,15 @@
     run();
   }));
 
-  src.addEventListener("input", run);
+  src.addEventListener("input", () => {
+    run();
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => {
+      if (!src.value.trim()) return;
+      track("text-" + mode, true);
+      if ($("detected").textContent.includes("tiklendi")) track("letters-restored", true);
+    }, 2000);
+  });
   $("restore").addEventListener("change", run);
 
   document.querySelectorAll("[data-ins]").forEach((b) => b.addEventListener("click", () => {
@@ -231,12 +251,14 @@
     try { await navigator.clipboard.writeText(out.value); }
     catch (e) { out.select(); document.execCommand("copy"); }
     toast("Kóshirildi ✓");
+    track("copy");
   });
 
   $("download").addEventListener("click", () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([out.value], { type: "text/plain;charset=utf-8" }));
     a.download = "qaraqalpaq.txt"; a.click(); URL.revokeObjectURL(a.href);
+    track("download-txt");
   });
 
   $("file").addEventListener("change", (e) => {
@@ -292,6 +314,7 @@
   async function handle(items) {
     if (busy || !items.length) return;
     busy = true;
+    if (items.some((i) => i.path.includes("/"))) track("folder");
     const rename = $("rename").checked;
     const single = items.length === 1;
     items.sort((a, b) => a.path.localeCompare(b.path));
@@ -307,6 +330,7 @@
         const out = single ? (rename ? F.defaultSingleName(base, fn) : base.replace(/(\.[^.]*)?$/, `_${direction}$1`))
                            : F.convertPath(path, fn, mode, rename);
         done.push({ path: out, data });
+        track("file-" + (path.split(".").pop() || "").toLowerCase());
         row.innerHTML = `<span class="st">✓</span><span class="nm">${esc(path)} <small>→ ${esc(out)}</small></span>`;
         const b = document.createElement("button"); b.textContent = "Júklew";
         b.onclick = () => download(data, out.split("/").pop());
@@ -346,6 +370,7 @@
     const z = await F.zip(done.map((d) => ({ name: d.path, data: d.data })));
     const top = done[0].path.includes("/") && done.every((d) => d.path.split("/")[0] === done[0].path.split("/")[0]);
     download(z, (top ? done[0].path.split("/")[0] : "qaraqalpaq") + ".zip", "application/zip");
+    track("download-zip");
   });
   $("clearFiles").addEventListener("click", () => { done = []; flist.innerHTML = ""; $("factions").hidden = true; });
 

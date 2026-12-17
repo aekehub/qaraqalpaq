@@ -15,6 +15,10 @@ Open-source toolkit for the **Karakalpak language** (qaraqalpaq tili):
 
 ---
 
+**Privacy:** the web page converts everything in your browser; text and files are never uploaded.
+Visits and the number of conversions (event names like `text-auto`, `file-docx`, never the content)
+are counted with [GoatCounter](https://www.goatcounter.com), which uses no cookies.
+
 ## Python
 
 ```bash
